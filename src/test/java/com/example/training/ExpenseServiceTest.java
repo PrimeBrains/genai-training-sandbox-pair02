@@ -1,9 +1,11 @@
 package com.example.training;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.example.training.ExpenseItem.Category;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -79,5 +81,69 @@ class ExpenseServiceTest {
     @DisplayName("合計: 明細が空なら0円")
     void totalEmpty() {
         assertThat(service.total(List.of())).isZero();
+    }
+
+    // --- バリデーション ---
+
+    @Test
+    @DisplayName("バリデーション: amount が0のとき例外をスローする")
+    void reimburseZeroAmountThrows() {
+        assertThatThrownBy(() -> service.reimburse(new ExpenseItem(Category.OTHER, 0)))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    @DisplayName("バリデーション: amount が負のとき例外をスローする")
+    void reimburseNegativeAmountThrows() {
+        assertThatThrownBy(() -> service.reimburse(new ExpenseItem(Category.TRANSPORT, -1)))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    // --- 申請上限チェック ---
+
+    @Test
+    @DisplayName("申請上限: 合計支給額がちょうど50,000円なら成功する")
+    void totalExactlyCapSucceeds() {
+        var items = List.of(new ExpenseItem(Category.OTHER, 50_000));
+        assertThat(service.total(items)).isEqualTo(50_000);
+    }
+
+    @Test
+    @DisplayName("申請上限: 合計支給額が50,000円を超えると例外をスローする")
+    void totalOverCapThrows() {
+        var items = List.of(new ExpenseItem(Category.OTHER, 50_001));
+        assertThatThrownBy(() -> service.total(items))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    // --- 費目別集計 ---
+
+    @Test
+    @DisplayName("費目別集計: 各費目の支給額が正しく集計される")
+    void breakdownByCategory() {
+        var items = List.of(
+                new ExpenseItem(Category.TRANSPORT, 5_000), // -> 3,000
+                new ExpenseItem(Category.MEAL, 1_000),      // -> 500
+                new ExpenseItem(Category.OTHER, 2_000));    // -> 2,000
+        Map<Category, Integer> result = service.breakdown(items);
+        assertThat(result).containsEntry(Category.TRANSPORT, 3_000)
+                          .containsEntry(Category.MEAL, 500)
+                          .containsEntry(Category.OTHER, 2_000);
+    }
+
+    @Test
+    @DisplayName("費目別集計: 同じ費目が複数あれば合算される")
+    void breakdownSumsSameCategory() {
+        var items = List.of(
+                new ExpenseItem(Category.MEAL, 1_000), // -> 500
+                new ExpenseItem(Category.MEAL, 2_000)  // -> 1,000
+        );
+        assertThat(service.breakdown(items)).containsEntry(Category.MEAL, 1_500);
+    }
+
+    @Test
+    @DisplayName("費目別集計: 明細が空ならマップも空")
+    void breakdownEmpty() {
+        assertThat(service.breakdown(List.of())).isEmpty();
     }
 }
