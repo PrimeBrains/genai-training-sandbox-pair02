@@ -1,0 +1,5 @@
+{
+  "error.file_not_found": "Datei wurde nicht gefunden",
+  "error.invalid_input": "Ungültige Eingabe",
+  "error.unexpected": "Ein unerwarteter Fehler ist aufgetreten"
+}

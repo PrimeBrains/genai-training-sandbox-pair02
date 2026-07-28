@@ -1,6 +1,7 @@
 package com.example.training;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.example.training.ExpenseItem.Category;
 import java.util.List;
@@ -9,7 +10,7 @@ import org.junit.jupiter.api.Test;
 
 class ExpenseServiceTest {
 
-    private final ExpenseService service = new ExpenseService();
+    private final ExpenseService service = new ExpenseService(new AppMessageSource());
 
     @Test
     @DisplayName("交通費: 上限以内なら全額支給される")
@@ -79,5 +80,28 @@ class ExpenseServiceTest {
     @DisplayName("合計: 明細が空なら0円")
     void totalEmpty() {
         assertThat(service.total(List.of())).isZero();
+    }
+
+    @Test
+    @DisplayName("バリデーション: amount が0以下なら例外が発生する")
+    void reimburseInvalidAmount() {
+        assertThatThrownBy(() -> service.reimburse(new ExpenseItem(Category.OTHER, 0)))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    @DisplayName("多言語: 日本語メッセージが取得できる")
+    void messageSourceJapanese() {
+        var messageSource = new AppMessageSource();
+        assertThat(messageSource.getMessage("error.invalid_input", java.util.Locale.JAPANESE))
+                .isEqualTo("入力値が不正です");
+    }
+
+    @Test
+    @DisplayName("多言語: ドイツ語メッセージが取得できる")
+    void messageSourceGerman() {
+        var messageSource = new AppMessageSource();
+        assertThat(messageSource.getMessage("error.invalid_input", java.util.Locale.GERMAN))
+                .isEqualTo("Ungültige Eingabe");
     }
 }

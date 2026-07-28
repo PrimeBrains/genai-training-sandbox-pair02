@@ -1,0 +1,5 @@
+{
+  "error.file_not_found": "ファイルが見つかりません",
+  "error.invalid_input": "入力値が不正です",
+  "error.unexpected": "予期しないエラーが発生しました"
+}
